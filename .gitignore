@@ -1,0 +1,23 @@
+# Build & publish artifacts
+bin/
+obj/
+publish/
+release-dist/
+dist/
+artifacts/
+.build-host/
+TestResults/
+
+# IDE & user files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local runtime state, secrets, and logs
+*.dat
+*.jsonl
+*.log
+preview*.png
+config.local.json

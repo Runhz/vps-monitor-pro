@@ -1,0 +1,657 @@
+<Window x:Class="VpsMonitorPro.UI.SubscriptionLinkDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:VpsMonitorPro.UI"
+        Title="用户订阅配置链接"
+        Width="880"
+        SizeToContent="Height"
+        MaxHeight="820"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Microsoft YaHei UI, Segoe UI Variable, sans-serif"
+        FontSize="13">
+    <Border x:Name="DialogRoot"
+            Margin="16"
+            CornerRadius="18"
+            Background="{DynamicResource Surface}"
+            BorderBrush="{DynamicResource BorderDefault}"
+            BorderThickness="1"
+            Padding="24">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" Direction="270" ShadowDepth="6" Opacity="0.18" Color="#1F1E1C"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Draggable Header -->
+            <Grid Grid.Row="0" Background="Transparent" Margin="0,0,0,16" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0"
+                        Width="42" Height="42"
+                        CornerRadius="12"
+                        Background="{DynamicResource AccentSubtle}"
+                        VerticalAlignment="Top"
+                        Margin="0,0,14,0">
+                    <Viewbox Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="{x:Static ui:VectorPaths.Key}"
+                                  Stroke="{DynamicResource Accent}"
+                                  StrokeThickness="1.9"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="专属订阅配置链接"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}"/>
+                        <Border x:Name="UserBadge"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource AccentSubtle}"
+                                BorderBrush="{DynamicResource BorderAccent}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="9,2"
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Center">
+                            <TextBlock x:Name="UserBadgeText"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Accent}"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="点击左侧任意订阅卡片可即时切换右侧离线二维码，支持一键复制使用指南与链接可用性检测。"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextMuted}"
+                               Margin="0,4,0,0"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <Button Grid.Column="2"
+                        Style="{StaticResource IconButton}"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        IsCancel="True"
+                        Click="Close_Click"
+                        ToolTip="关闭"
+                        AutomationProperties.Name="关闭">
+                    <Viewbox Width="14" Height="14">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="{x:Static ui:VectorPaths.Close}"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="2"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+            </Grid>
+
+            <!-- Action Toolbar & Live Probe Status -->
+            <Border Grid.Row="1"
+                    Background="{DynamicResource SurfaceSubtle}"
+                    BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="12,10"
+                    Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <Button x:Name="CopyAllButton"
+                                Style="{StaticResource PrimaryButton}"
+                                Height="36"
+                                Padding="14,6"
+                                Margin="0,0,10,0"
+                                Click="CopyAll_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="14" Height="14" Margin="0,0,7,0">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="{x:Static ui:VectorPaths.Copy}"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="2"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock x:Name="CopyAllButtonText" Text="一键复制全部"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="CheckLinksButton"
+                                Style="{StaticResource SecondaryButton}"
+                                Height="36"
+                                Padding="14,6"
+                                Click="CheckLinks_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="14" Height="14" Margin="0,0,7,0">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="{x:Static ui:VectorPaths.Diagnostics}"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="2"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock x:Name="CheckLinksButtonText" Text="实时检测链接"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel x:Name="CheckActivityPanel"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed"
+                                Margin="12,0,2,0">
+                        <Ellipse x:Name="CheckPulseDot"
+                                 Width="9" Height="9"
+                                 Fill="{DynamicResource Accent}"
+                                 Margin="0,0,8,0"
+                                 VerticalAlignment="Center"/>
+                        <TextBlock x:Name="CheckActivityText"
+                                   Text="正在向订阅服务器校验链接中…"
+                                   FontSize="12"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource Accent}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 2-Column Main Workspace -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="264"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Column: Subscription Link Cards + Collapsible Recovery -->
+                <ScrollViewer Grid.Column="0"
+                              VerticalScrollBarVisibility="Auto"
+                              MaxHeight="490"
+                              Margin="0,0,16,0"
+                              Padding="0,0,4,0">
+                    <StackPanel>
+                        <!-- Primary 3 Subscriptions -->
+                        <ItemsControl x:Name="LinksList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="14"
+                                            BorderThickness="1"
+                                            Padding="14,12"
+                                            Margin="0,0,0,10"
+                                            Cursor="Hand"
+                                            Tag="{Binding}"
+                                            MouseLeftButtonDown="SubscriptionCard_MouseLeftButtonDown"
+                                            ui:JellyMotion.EnableCardHover="True"
+                                            SnapsToDevicePixels="True">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource SurfaceElevated}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsRecommended}" Value="True">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderHover}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource AccentSubtle}"/>
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderAccent}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+
+                                            <!-- Card Header: Tag Pill + Title + QR Badge + Live Status Badge -->
+                                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border CornerRadius="7" Padding="8,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsRecommended}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource AccentSubtle}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                        <Setter Property="Background" Value="{DynamicResource SurfaceElevated}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding Tag}" FontSize="11" FontWeight="SemiBold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsRecommended}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimary}"
+                                                               VerticalAlignment="Center"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border CornerRadius="7"
+                                                            Padding="7,2"
+                                                            Margin="6,0,0,0"
+                                                            Background="{DynamicResource SurfaceElevated}"
+                                                            BorderBrush="{DynamicResource BorderAccent}"
+                                                            BorderThickness="1"
+                                                            VerticalAlignment="Center">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="QR 预览中"
+                                                                   FontSize="10.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource Accent}"/>
+                                                    </Border>
+
+                                                    <!-- Live Probe Status Badge -->
+                                                    <Border CornerRadius="8"
+                                                            Padding="9,3"
+                                                            Margin="6,0,0,0"
+                                                            VerticalAlignment="Center">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding StatusKind}" Value="Checking">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                        <Setter Property="Background" Value="{DynamicResource WarningSubtle}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding StatusKind}" Value="Ok">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                        <Setter Property="Background" Value="{DynamicResource SuccessSubtle}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding StatusKind}" Value="Error">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                        <Setter Property="Background" Value="{DynamicResource DangerSubtle}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding StatusText}" FontSize="11.5" FontWeight="SemiBold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding StatusKind}" Value="Checking">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding StatusKind}" Value="Ok">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding StatusKind}" Value="Error">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Danger}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <!-- URL Box + Copy Button -->
+                                            <Grid Grid.Row="1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <TextBox Grid.Column="0"
+                                                         Text="{Binding Url, Mode=OneWay}"
+                                                         Foreground="{DynamicResource Accent}"
+                                                         FontFamily="Consolas, Cascadia Mono, monospace"
+                                                         FontSize="12"
+                                                         IsReadOnly="True"
+                                                         MinHeight="40"
+                                                         TextWrapping="Wrap"
+                                                         Padding="10,7"
+                                                         AutomationProperties.Name="{Binding Title}">
+                                                    <TextBox.Style>
+                                                        <Style TargetType="TextBox" BasedOn="{StaticResource ModernTextBox}">
+                                                            <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource SurfaceElevated}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBox.Style>
+                                                </TextBox>
+
+                                                <Button Grid.Column="1"
+                                                        Content="复制链接"
+                                                        Style="{StaticResource SecondaryButton}"
+                                                        MinWidth="86"
+                                                        Height="38"
+                                                        Margin="10,0,0,0"
+                                                        Click="Copy_Click"
+                                                        AutomationProperties.Name="{Binding AutomationCopyName}"/>
+                                            </Grid>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Collapsible Direct IP Recovery Section -->
+                        <StackPanel x:Name="RecoverySection" Margin="0,2,0,0">
+                            <Button x:Name="RecoveryToggleButton"
+                                    Style="{StaticResource GhostButton}"
+                                    HorizontalAlignment="Left"
+                                    Padding="8,6"
+                                    Click="RecoveryToggle_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path x:Name="RecoveryChevron"
+                                          Data="M 0 0 L 4 4 L 8 0"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.7"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,8,0"
+                                          RenderTransformOrigin="0.5,0.5">
+                                        <Path.RenderTransform>
+                                            <RotateTransform Angle="-90"/>
+                                        </Path.RenderTransform>
+                                    </Path>
+                                    <TextBlock x:Name="RecoveryToggleText"
+                                               Text="展开备用直连恢复入口"
+                                               FontSize="12.5"
+                                               FontWeight="Medium"/>
+                                </StackPanel>
+                            </Button>
+
+                            <StackPanel x:Name="RecoveryPanel" Visibility="Collapsed" Margin="0,8,0,0">
+                                <TextBlock Text="仅当主订阅域名临时无法解析时，可使用下方配置的备用直连恢复域名导入（点击卡片同样可切换二维码）："
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextMuted}"
+                                           TextWrapping="Wrap"
+                                           Margin="4,0,0,8"/>
+
+                                <ItemsControl x:Name="RecoveryList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderThickness="1"
+                                                    CornerRadius="12"
+                                                    Padding="12,10"
+                                                    Margin="0,0,0,8"
+                                                    Cursor="Hand"
+                                                    Tag="{Binding}"
+                                                    MouseLeftButtonDown="SubscriptionCard_MouseLeftButtonDown"
+                                                    ui:JellyMotion.EnableCardHover="True"
+                                                    SnapsToDevicePixels="True">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}"/>
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtle}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource AccentSubtle}"/>
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderAccent}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Grid>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+
+                                                    <Grid Grid.Row="0" Margin="0,0,0,6">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Border Background="{DynamicResource WarningSubtle}" CornerRadius="6" Padding="7,2" Margin="0,0,8,0">
+                                                                <TextBlock Text="{Binding Tag}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource Warning}"/>
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                                        </StackPanel>
+
+                                                        <Border Grid.Column="1"
+                                                                CornerRadius="7"
+                                                                Padding="7,2"
+                                                                Background="{DynamicResource SurfaceElevated}"
+                                                                BorderBrush="{DynamicResource BorderAccent}"
+                                                                BorderThickness="1"
+                                                                VerticalAlignment="Center">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="QR 预览中"
+                                                                       FontSize="10.5"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource Accent}"/>
+                                                        </Border>
+                                                    </Grid>
+
+                                                    <Grid Grid.Row="1">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <TextBox Grid.Column="0"
+                                                                 Text="{Binding Url, Mode=OneWay}"
+                                                                 Style="{StaticResource ModernTextBox}"
+                                                                 Background="{DynamicResource SurfaceElevated}"
+                                                                 Foreground="{DynamicResource TextSecondary}"
+                                                                 FontFamily="Consolas, Cascadia Mono, monospace"
+                                                                 FontSize="11.5"
+                                                                 IsReadOnly="True"
+                                                                 MinHeight="38"
+                                                                 TextWrapping="Wrap"
+                                                                 Padding="10,6"
+                                                                 AutomationProperties.Name="{Binding Title}"/>
+
+                                                        <Button Grid.Column="1"
+                                                                Content="复制"
+                                                                Style="{StaticResource SecondaryButton}"
+                                                                MinWidth="74"
+                                                                Height="36"
+                                                                Margin="10,0,0,0"
+                                                                Click="Copy_Click"
+                                                                AutomationProperties.Name="{Binding AutomationCopyName}"/>
+                                                    </Grid>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Right Column: Offline QR Code & Share Card -->
+                <Border x:Name="QrCardBorder"
+                        Grid.Column="1"
+                        VerticalAlignment="Top"
+                        Background="{DynamicResource SurfaceElevated}"
+                        BorderBrush="{DynamicResource BorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Padding="16"
+                        SnapsToDevicePixels="True">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="16" Direction="270" ShadowDepth="2" Opacity="0.06" Color="#2C241B"/>
+                    </Border.Effect>
+                    <StackPanel>
+                        <!-- QR Card Header -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="扫码一键导入"
+                                       FontSize="14.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       VerticalAlignment="Center"/>
+                            <Border Grid.Column="1"
+                                    Background="{DynamicResource AccentSubtle}"
+                                    BorderBrush="{DynamicResource BorderAccent}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="8,2"
+                                    VerticalAlignment="Center">
+                                <TextBlock x:Name="QrSelectedBadgeText"
+                                           Text="订阅链接"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Accent}"/>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock x:Name="QrSelectedTitleText"
+                                   Text="合并订阅 · 双节点自动择优（推荐）"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   TextTrimming="CharacterEllipsis"
+                                   Margin="0,5,0,0"/>
+
+                        <!-- Crisp White Offline QR Frame -->
+                        <Border Background="#FFFFFF"
+                                BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="14"
+                                Padding="14"
+                                HorizontalAlignment="Center"
+                                Margin="0,12,0,12">
+                            <Image x:Name="QrImage"
+                                   Width="196"
+                                   Height="196"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                   SnapsToDevicePixels="True"/>
+                        </Border>
+
+                        <TextBlock Text="纯离线生成 · 支持 Clash / Mihomo / Shadowrocket / v2rayN 扫码导入"
+                                   FontSize="11.5"
+                                   LineHeight="17"
+                                   Foreground="{DynamicResource TextMuted}"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,12"/>
+
+                        <Button x:Name="CopyGuideButton"
+                                Style="{StaticResource SecondaryButton}"
+                                Height="38"
+                                HorizontalAlignment="Stretch"
+                                Click="CopyGuide_Click"
+                                ToolTip="复制含欢迎语、订阅链接与客户端快速导入说明的使用指南">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="14" Height="14" Margin="0,0,7,0">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="{x:Static ui:VectorPaths.Copy}"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="2"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Text="复制用户使用指南" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Footer -->
+            <Grid Grid.Row="3" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="CopyStatusText"
+                           Grid.Column="0"
+                           Text=""
+                           Foreground="{DynamicResource Success}"
+                           VerticalAlignment="Center"
+                           FontWeight="Medium"
+                           TextWrapping="Wrap"
+                           Margin="0,0,12,0"/>
+                <Button Grid.Column="1"
+                        Content="关闭"
+                        Style="{StaticResource SecondaryButton}"
+                        MinWidth="90" Height="38"
+                        IsCancel="True"
+                        Click="Close_Click"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

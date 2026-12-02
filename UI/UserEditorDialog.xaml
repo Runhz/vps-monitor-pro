@@ -1,0 +1,243 @@
+<Window x:Class="VpsMonitorPro.UI.UserEditorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:VpsMonitorPro.UI"
+        Title="用户信息与配额设置"
+        Width="540"
+        SizeToContent="Height"
+        MaxHeight="760"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Microsoft YaHei UI, Segoe UI Variable, sans-serif"
+        FontSize="13">
+    <Border x:Name="DialogRoot"
+            Margin="16"
+            CornerRadius="18"
+            Background="{DynamicResource Surface}"
+            BorderBrush="{DynamicResource BorderDefault}"
+            BorderThickness="1"
+            Padding="26">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="28" Direction="270" ShadowDepth="6" Opacity="0.18" Color="#1F1E1C"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Draggable Header -->
+            <Grid Grid.Row="0" Background="Transparent" Margin="0,0,0,18" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0"
+                        Width="42" Height="42"
+                        CornerRadius="12"
+                        Background="{DynamicResource AccentSubtle}"
+                        VerticalAlignment="Top"
+                        Margin="0,0,14,0">
+                    <Viewbox Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path x:Name="HeaderIconPath"
+                                  Data="{x:Static ui:VectorPaths.Users}"
+                                  Stroke="{DynamicResource Accent}"
+                                  StrokeThickness="1.9"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="DialogTitleText"
+                               Text="新增用户"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock x:Name="DialogSubtitleText"
+                               Text="配置各节点每月流量配额与基础信息（支持快捷预设与到期日预选）"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextMuted}"
+                               Margin="0,4,0,0"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <Button Grid.Column="2"
+                        Style="{StaticResource IconButton}"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        IsCancel="True"
+                        Click="Close_Click"
+                        ToolTip="关闭"
+                        AutomationProperties.Name="关闭">
+                    <Viewbox Width="14" Height="14">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="{x:Static ui:VectorPaths.Close}"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="2"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round"/>
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+            </Grid>
+
+            <!-- Form Body -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="520" Padding="0,0,2,0">
+                <StackPanel>
+                    <!-- Username -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="用户名 (1–40 字，禁止首尾空格)"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontWeight="Medium"
+                                   FontSize="12.5"/>
+                        <Border x:Name="ReadOnlyHintBadge"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource SurfaceSubtle}"
+                                CornerRadius="6"
+                                Padding="7,1"
+                                Margin="8,0,0,0">
+                            <TextBlock Text="不可修改" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBox x:Name="NameBox"
+                             Style="{StaticResource ModernTextBox}"
+                             Height="38"
+                             Margin="0,0,0,16"/>
+
+                    <!-- Primary Node / Total Quota -->
+                    <TextBlock x:Name="UsQuotaLabel"
+                               Text="主节点 配额 (每月 GB)"
+                               Foreground="{DynamicResource TextSecondary}"
+                               FontWeight="Medium"
+                               FontSize="12.5"
+                               Margin="0,0,0,6"/>
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="UsQuotaBox" Text="200" Style="{StaticResource ModernTextBox}" Height="38"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <Button x:Name="UnlimitedPresetBtn" Content="不限" Tag="0" Click="UsPreset_Click" Style="{StaticResource ChipButton}" Visibility="Collapsed"/>
+                            <Button Content="50G" Tag="50" Click="UsPreset_Click" Style="{StaticResource ChipButton}"/>
+                            <Button Content="100G" Tag="100" Click="UsPreset_Click" Style="{StaticResource ChipButton}"/>
+                            <Button Content="200G" Tag="200" Click="UsPreset_Click" Style="{StaticResource ChipButton}"/>
+                            <Button Content="500G" Tag="500" Click="UsPreset_Click" Style="{StaticResource ChipButton}" Margin="0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Secondary Node Quota -->
+                    <StackPanel x:Name="SecondaryQuotaSection">
+                        <TextBlock x:Name="JpQuotaLabel"
+                                   Text="备用节点 配额 (每月 GB)"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontWeight="Medium"
+                                   FontSize="12.5"
+                                   Margin="0,0,0,6"/>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="JpQuotaBox" Text="30" Style="{StaticResource ModernTextBox}" Height="38"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <Button Content="10G" Tag="10" Click="JpPreset_Click" Style="{StaticResource ChipButton}"/>
+                                <Button Content="20G" Tag="20" Click="JpPreset_Click" Style="{StaticResource ChipButton}"/>
+                                <Button Content="30G" Tag="30" Click="JpPreset_Click" Style="{StaticResource ChipButton}"/>
+                                <Button Content="50G" Tag="50" Click="JpPreset_Click" Style="{StaticResource ChipButton}" Margin="0"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- Note -->
+                    <TextBlock Text="用户备注 (选填，不超过 160 字)"
+                               Foreground="{DynamicResource TextSecondary}"
+                               FontWeight="Medium"
+                               FontSize="12.5"
+                               Margin="0,0,0,6"/>
+                    <TextBox x:Name="NoteBox"
+                             Style="{StaticResource ModernTextBox}"
+                             Height="38"
+                             Margin="0,0,0,16"/>
+
+                    <!-- Expiry Date -->
+                    <TextBlock Text="到期日期 (格式: YYYY-MM-DD，留空为长期有效)"
+                               Foreground="{DynamicResource TextSecondary}"
+                               FontWeight="Medium"
+                               FontSize="12.5"
+                               Margin="0,0,0,6"/>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ExpiryBox" Style="{StaticResource ModernTextBox}" Height="38"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <Button Content="1个月" Tag="1m" Click="ExpiryPreset_Click" Style="{StaticResource ChipButton}"/>
+                            <Button Content="3个月" Tag="3m" Click="ExpiryPreset_Click" Style="{StaticResource ChipButton}"/>
+                            <Button Content="半年" Tag="6m" Click="ExpiryPreset_Click" Style="{StaticResource ChipButton}"/>
+                            <Button Content="长期" Tag="clear" Click="ExpiryPreset_Click" Style="{StaticResource ChipButton}" Margin="0"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Validation Error Banner -->
+                    <Border x:Name="ErrorBanner"
+                            Visibility="Collapsed"
+                            Background="{DynamicResource DangerSubtle}"
+                            BorderBrush="{DynamicResource Danger}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="12,8"
+                            Margin="0,2,0,4">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="15" Height="15" Margin="0,1,8,0" VerticalAlignment="Top">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{x:Static ui:VectorPaths.Warning}"
+                                          Stroke="{DynamicResource Danger}"
+                                          StrokeThickness="2"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock x:Name="ErrorText"
+                                       Foreground="{DynamicResource Danger}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="420"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Action Bar -->
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Content="取消"
+                        Style="{StaticResource SecondaryButton}"
+                        MinWidth="90" Height="40"
+                        Margin="0,0,10,0"
+                        IsCancel="True"
+                        Click="Close_Click"/>
+                <Button x:Name="SaveButton"
+                        Content="保存资料"
+                        Style="{StaticResource PrimaryButton}"
+                        MinWidth="112" Height="40"
+                        IsDefault="True"
+                        Click="Save_Click"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,70 @@
+{
+  "BackendMode": "Hybrid",
+  "ThreeXUi": {
+    "Enabled": true,
+    "PanelUrl": "https://panel.example.com:2053",
+    "WebBasePath": "/",
+    "Username": "admin",
+    "Password": "CHANGE_ME_OR_SET_IN_APP",
+    "SubscriptionBaseUrl": "https://sub.example.com",
+    "IgnoreTlsErrors": false
+  },
+  "PrimaryNode": {
+    "Enabled": true,
+    "DisplayName": "Primary Node (US-West)",
+    "RegionTag": "主节点 · US",
+    "Host": "203.0.113.10",
+    "SshPort": 22,
+    "SshUser": "root",
+    "SshKeyPath": "",
+    "TcpProbePorts": [443, 8443],
+    "NetworkInterface": "eth0",
+    "MonthlyQuotaGb": 2000,
+    "ResetDay": 1,
+    "SubscriptionHost": "sub.example.com",
+    "RecoveryHost": ""
+  },
+  "SecondaryNode": {
+    "Enabled": true,
+    "DisplayName": "Secondary Node (JP-Tokyo)",
+    "RegionTag": "备用节点 · JP",
+    "Host": "198.51.100.20",
+    "SshPort": 22,
+    "SshUser": "root",
+    "SshKeyPath": "",
+    "TcpProbePorts": [443, 8443],
+    "NetworkInterface": "eth0",
+    "MonthlyQuotaGb": 200,
+    "ResetDay": 1
+  },
+  "PublicProbes": [
+    {
+      "Name": "Google 204",
+      "Url": "https://www.google.com/generate_204",
+      "RegionTag": "GLOBAL",
+      "ProtocolTag": "HTTPS 204",
+      "TimeoutMs": 2800
+    },
+    {
+      "Name": "Cloudflare 204",
+      "Url": "https://cp.cloudflare.com/generate_204",
+      "RegionTag": "CF",
+      "ProtocolTag": "HTTPS 204",
+      "TimeoutMs": 2800
+    },
+    {
+      "Name": "Anthropic API",
+      "Url": "https://api.anthropic.com/",
+      "RegionTag": "AI",
+      "ProtocolTag": "HTTPS",
+      "TimeoutMs": 2800
+    },
+    {
+      "Name": "OpenAI API",
+      "Url": "https://api.openai.com/",
+      "RegionTag": "AI",
+      "ProtocolTag": "HTTPS",
+      "TimeoutMs": 2800
+    }
+  ]
+}

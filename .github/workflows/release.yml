@@ -1,0 +1,171 @@
+name: Build & Release VPS Monitor Pro
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag override (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & Verify (.NET 8 WPF)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        shell: pwsh
+        run: dotnet restore VpsMonitorPro.csproj
+
+      - name: Build Release
+        shell: pwsh
+        run: dotnet build VpsMonitorPro.csproj -c Release --no-restore
+
+      - name: Run tests (if present)
+        shell: pwsh
+        run: |
+          $testProjects = Get-ChildItem -Path . -Filter "*Test*.csproj" -Recurse
+          if ($testProjects) {
+            foreach ($proj in $testProjects) {
+              Write-Host "Running tests for $($proj.FullName)"
+              dotnet test $proj.FullName -c Release
+            }
+          }
+          else {
+            Write-Host "No dedicated test project found; Release build verification passed."
+          }
+
+  release:
+    name: Publish Windows x64 Archives & GitHub Release
+    needs: build-and-test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve release tag and version
+        shell: pwsh
+        run: |
+          if ("${{ github.ref }}".StartsWith("refs/tags/")) {
+            $tag = "${{ github.ref_name }}"
+          }
+          elseif (-not [string]::IsNullOrWhiteSpace("${{ github.event.inputs.tag }}")) {
+            $tag = "${{ github.event.inputs.tag }}".Trim()
+          }
+          else {
+            $tag = "v1.0.0"
+          }
+
+          $version = $tag.TrimStart('v', 'V')
+          if ($version -notmatch '^\d+\.\d+\.\d+') {
+            $version = "1.0.0"
+          }
+
+          "TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Resolved TAG=$tag, VERSION=$version"
+
+      - name: Publish Standalone Single-File (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish VpsMonitorPro.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:Version=${{ env.VERSION }} `
+            -o dist/standalone
+
+      - name: Publish Lite Framework-Dependent (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish VpsMonitorPro.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained false `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:Version=${{ env.VERSION }} `
+            -o dist/lite
+
+      - name: Package Release ZIPs & Checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path artifacts -Force | Out-Null
+
+          $standaloneZip = "artifacts/VpsMonitorPro-${{ env.TAG }}-win-x64-standalone.zip"
+          $liteZip = "artifacts/VpsMonitorPro-${{ env.TAG }}-win-x64-lite.zip"
+
+          Compress-Archive -Path "dist/standalone/*" -DestinationPath $standaloneZip -CompressionLevel Optimal
+          Compress-Archive -Path "dist/lite/*" -DestinationPath $liteZip -CompressionLevel Optimal
+
+          $sums = @()
+          foreach ($f in @($standaloneZip, $liteZip)) {
+            $hash = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLowerInvariant()
+            $name = Split-Path -Path $f -Leaf
+            $sums += "$hash  $name"
+          }
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllLines((Join-Path (Resolve-Path "artifacts") "SHA256SUMS.txt"), $sums, $utf8NoBom)
+
+          Get-ChildItem artifacts | Format-Table Name, Length
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: VPS Monitor Pro ${{ env.TAG }}
+          generate_release_notes: true
+          files: |
+            artifacts/VpsMonitorPro-${{ env.TAG }}-win-x64-standalone.zip
+            artifacts/VpsMonitorPro-${{ env.TAG }}-win-x64-lite.zip
+            artifacts/SHA256SUMS.txt
+          body: |
+            ## 📦 下载与安装 / Downloads & Installation
+
+            ### 1. 完整独立版（推荐 · 开箱即用）
+            - **文件**：`VpsMonitorPro-${{ env.TAG }}-win-x64-standalone.zip`
+            - **说明**：一解压双击 `VpsMonitorPro.exe` 即用，无需电脑预装 .NET 8！
+            - **English**: Self-contained single-file Windows x64 archive. Unzip and double-click `VpsMonitorPro.exe` directly — no .NET 8 Desktop Runtime pre-installation required.
+
+            ### 2. 轻量便携版（需已安装 .NET 8 Desktop Runtime）
+            - **文件**：`VpsMonitorPro-${{ env.TAG }}-win-x64-lite.zip`
+            - **说明**：体积小巧（约 1 MB），适合本机已安装 **.NET 8.0 Desktop Runtime (x64)** 的用户。
+            - **English**: Compact framework-dependent Windows x64 archive (~1 MB) for systems that already have **.NET 8.0 Desktop Runtime (x64)** installed.
+
+            ---
+            > 💡 首次使用可参考仓库内 `templates/config.example.json` 或在软件「设置」页面填写面板 / 节点配置（凭据将通过 Windows DPAPI 本地加密保存）。
